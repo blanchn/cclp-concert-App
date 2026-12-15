@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Titre mis à jour dynamiquement via APP_CONFIG.title -->
+    <title>CCLP Playground</title>
+    <!-- Manifeste PWA (icônes, nom d'installation sur écran d'accueil, thème) -->
+    <link rel="manifest" href="manifest.json">
+    <style>
+      /* Supprime les marges et barres de défilement autour de l'iframe plein écran */
+      body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #ffffff; }
+      iframe { width: 100%; height: 100%; border: none; display: block; }
+    </style>
+  </head>
+  <body>
+
+    <!-- Conteneur principal de la Web App Google Apps Script (avec accès caméra pour le scan QR) -->
+    <iframe id="app-frame" allow="camera *; microphone *; clipboard-write *"></iframe>
+
+    <script src="config-loader.js"></script>
+    <script>
+      async function initApp() {
+        try {
+          const config = await getActiveConcertConfig();
+
+          // 1. Appliquer le titre
+          document.title = config.title;
+
+          // 2. Déterminer l'environnement (?env=dev ou exec)
+          const params = new URLSearchParams(window.location.search);
+          const mode = params.get("env") === "dev" ? "dev" : "exec";
+          params.delete("env");
+
+          // 3. Charger l'iframe
+          const queryString = params.toString();
+          document.getElementById("app-frame").src = config.urls[mode] + (queryString ? "?" + queryString : "");
+
+        } catch (error) {
+          console.error(error);
+          document.body.innerHTML = "<p style='font-family:sans-serif; padding:20px;'>Aucune billetterie active pour le moment.</p>";
+        }
+      }
+
+      initApp();
+    </script>
+
+  </body>
+</html>
