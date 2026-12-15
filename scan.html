@@ -6,16 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Scanneur Billets - CCLP</title>
 
-  <!-- Bootstrap CSS uniquement (JS inutile ici, gain de temps de chargement) -->
+  <!-- Bootstrap CSS uniquement -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
 
-  <!-- Librairie html5-qrcode hébergée sur jsDelivr avec version figée (plus rapide et fiable que unpkg) -->
+  <!-- Librairie html5-qrcode -->
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
 </head>
 <body class="bg-light">
   <div class="container py-4 text-center" style="max-width: 540px;">
-    <h4 id="scanner-title" class="mb-3 fw-bold">Scanneur CCLP</h4>
+    <h4 id="scanner-title" class="mb-3 fw-bold">Chargement du scanneur...</h4>
 
     <!-- Résultat du dernier scan -->
     <div id="result" class="mb-3"></div>
@@ -41,40 +41,54 @@
     </div>
   </div>
 
+  <!-- Chargeur dynamique de configuration depuis Google Sheets -->
+  <script src="config-loader.js"></script>
+
   <script>
-    // ==================================================================================================
-    // CONFIGURATION DU SCANNEUR (à adapter lors de la création d'un nouveau dépôt GitHub Pages)
-    // ==================================================================================================
-    const SCANNER_CONFIG = {
-      titlePrefix: "CCLP Playground",
-      urls: {
-        exec: "https://script.google.com/macros/s/AKfycbyqGeoNOe0ish4ky6t2FlJrIpbot8WThII5UfKCG3H2Rv1SDNQsGCpXwNKctiPrqeAW/exec",
-        dev:  "https://script.google.com/macros/s/AKfycbyOftKrDcsIJ_gqi1ThyN_YNCpiSp9eGyLGcRIq_2g/dev"
-      },
-      scanneurs: {
-        "1": "Scanneur 1",
-        "2": "Scanneur 2",
-        "3": "Scanneur 3",
-        "4": "Scanneur porte",
-        "5": "Scanneur web"
-      }
+    // Liste fixe des scanneurs (ne change pas d'un concert à l'autre)
+    const SCANNEURS = {
+      "1": "Scanneur 1",
+      "2": "Scanneur 2",
+      "3": "Scanneur 3",
+      "4": "Scanneur porte",
+      "5": "Scanneur web"
     };
 
     // Lecture des paramètres d'URL (?view=scan1&env=dev)
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("env") === "dev" ? "dev" : "exec";
-    const gasBaseUrl = SCANNER_CONFIG.urls[mode];
 
     const viewParam = params.get("view") || "scan1";
     const scanFor = viewParam.replace("scan", "") || "1";
-    const searchFor = SCANNER_CONFIG.scanneurs[scanFor] || "Scanneur 1";
+    const searchFor = SCANNEURS[scanFor] || "Scanneur 1";
 
-    // Mise à jour du titre de la page et de l'en-tête
-    document.title = `${SCANNER_CONFIG.titlePrefix} — ${searchFor}`;
-    document.getElementById("scanner-title").innerText = `${SCANNER_CONFIG.titlePrefix} — ${searchFor}`;
-
+    let gasBaseUrl = "";
     let html5QrCode = null;
     let isSubmitting = false;
+
+    // --------------------------------------------------------------------------------------------------
+    // Initialisation : récupère la config du concert actif puis démarre la caméra
+    // --------------------------------------------------------------------------------------------------
+    async function initScanner() {
+      try {
+        const config = await getActiveConcertConfig();
+        gasBaseUrl = config.urls[mode];
+
+        // Mise à jour du titre de la page et de l'en-tête
+        const fullTitle = `${config.title} — ${searchFor}`;
+        document.title = fullTitle;
+        document.getElementById("scanner-title").innerText = fullTitle;
+
+        // Lancer la caméra uniquement une fois l'URL chargée
+        demarrerCamera();
+      } catch (error) {
+        console.error(error);
+        document.getElementById("scanner-title").innerText = "Erreur de configuration";
+        document.getElementById("result").innerHTML = 
+          `<div class="alert alert-danger mb-0">Impossible de charger le concert actif : ${error.message}</div>`;
+        document.getElementById("scanManuel").classList.add("d-none");
+      }
+    }
 
     // --------------------------------------------------------------------------------------------------
     // Démarre (ou relance) la caméra pour lire un code QR
@@ -90,7 +104,6 @@
       }
       html5QrCode = new Html5Qrcode("reader");
 
-      // Limiter le décodage au format QR_CODE accélère la détection sur les téléphones plus anciens
       const config = {
         fps: 10,
         qrbox: { width: 250, height: 250 },
@@ -113,7 +126,6 @@
           });
       };
 
-      // Essaie d'abord la caméra arrière (téléphone), puis bascule sur la webcam (Mac/PC)
       html5QrCode.start({ facingMode: "environment" }, config, onSuccess)
         .catch(() => html5QrCode.start({ facingMode: "user" }, config, onSuccess))
         .catch(err => {
@@ -127,7 +139,7 @@
     // Valide un numéro de billet saisi manuellement
     // --------------------------------------------------------------------------------------------------
     function validerManuel() {
-      if (isSubmitting) return;
+      if (isSubmitting || !gasBaseUrl) return;
       const num = document.getElementById("no-billet").value.trim();
       if (!num) return;
 
@@ -151,7 +163,6 @@
 
       const url = `${gasBaseUrl}?action=scan&qr=${encodeURIComponent(qrCodeMessage)}&searchFor=${encodeURIComponent(searchFor)}&scanFor=${encodeURIComponent(scanFor)}`;
 
-      // Délai maximal de 12 secondes pour éviter un blocage silencieux sur réseau faible
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 12000);
 
@@ -163,7 +174,6 @@
           const isValid = (label === "VALIDE");
           const colorFlag = isValid ? "#198754" : "#dc3545";
 
-          // Retour tactile sur téléphone (1 vibration courte = valide, 2 vibrations = refusé)
           if (navigator.vibrate) {
             navigator.vibrate(isValid ? [80] : [200, 100, 200]);
           }
@@ -196,7 +206,7 @@
         });
     }
 
-    window.addEventListener("DOMContentLoaded", demarrerCamera);
+    window.addEventListener("DOMContentLoaded", initScanner);
   </script>
 </body>
 </html>
