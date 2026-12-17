@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Scanneur Billets - CCLP</title>
 
+  <!-- Icône Apple iOS -->
+  <link rel="apple-touch-icon" href="./icon-192.png">
+
   <!-- Bootstrap CSS uniquement -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
 
@@ -45,7 +48,7 @@
   <script src="config-loader.js"></script>
 
   <script>
-    // Liste fixe des scanneurs (ne change pas d'un concert à l'autre)
+    // Liste fixe des scanneurs
     const SCANNEURS = {
       "1": "Scanneur 1",
       "2": "Scanneur 2",
@@ -54,10 +57,8 @@
       "5": "Scanneur web"
     };
 
-    // Lecture des paramètres d'URL (?view=scan1&env=dev)
+    // Lecture du paramètre d'URL (?view=scan1)
     const params = new URLSearchParams(window.location.search);
-    const mode = params.get("env") === "dev" ? "dev" : "exec";
-
     const viewParam = params.get("view") || "scan1";
     const scanFor = viewParam.replace("scan", "") || "1";
     const searchFor = SCANNEURS[scanFor] || "Scanneur 1";
@@ -67,17 +68,44 @@
     let isSubmitting = false;
 
     // --------------------------------------------------------------------------------------------------
-    // Initialisation : récupère la config du concert actif puis démarre la caméra
+    // Injecte le manifeste PWA à la volée selon ?view=scan1..5 et le titre du concert actif
+    // --------------------------------------------------------------------------------------------------
+    function injectDynamicManifest(concertTitle) {
+      const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+      const dynamicManifest = {
+        name: `${concertTitle} — ${searchFor}`,
+        short_name: searchFor,
+        start_url: `${baseDir}scan.html?view=${viewParam}`,
+        scope: baseDir,
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#000000",
+        icons: [
+          { src: `${baseDir}icon-192.png`, sizes: "192x192", type: "image/png" },
+          { src: `${baseDir}icon-512.png`, sizes: "512x512", type: "image/png" }
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(dynamicManifest)], { type: "application/manifest+json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    }
+
+    // --------------------------------------------------------------------------------------------------
+    // Initialisation : récupère la config du concert actif, génère le manifeste puis démarre la caméra
     // --------------------------------------------------------------------------------------------------
     async function initScanner() {
       try {
         const config = await getActiveConcertConfig();
-        gasBaseUrl = config.urls[mode];
+        gasBaseUrl = config.url;
 
-        // Mise à jour du titre de la page et de l'en-tête
+        // Mise à jour du titre et du manifeste PWA
         const fullTitle = `${config.title} — ${searchFor}`;
         document.title = fullTitle;
         document.getElementById("scanner-title").innerText = fullTitle;
+        injectDynamicManifest(config.title);
 
         // Lancer la caméra uniquement une fois l'URL chargée
         demarrerCamera();

@@ -1,0 +1,75 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Open GitHub App (Prod)",
+      "type": "shell",
+      "command": "node -e 'const v=process.argv[1]||\"\"; const p=v.startsWith(\"?view=scan\")?\"scan.html\":\"\"; const u=\"https://blanchn.github.io/cclp-concert-App/\"+p+v; console.log(u); require(\"child_process\").exec((process.platform===\"darwin\"?\"open \":process.platform===\"win32\"?\"start \\\"\\\" \":\"xdg-open \")+\"\\\"\"+u+\"\\\"\");' \"${input:viewParam}\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "never",
+        "echo": false,
+        "focus": false,
+        "panel": "shared"
+      },
+      "options": {
+        "statusbar": {
+          "label": "📱 Ouvrir Prod (GitHub)",
+          "tooltip": "Ouvrir cclp-concert-App en production",
+          "color": "#00FF66",
+          "hide": false
+        }
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "viewParam",
+      "type": "pickString",
+      "description": "Quelle vue ouvrir dans cclp-concert-App ?",
+      "options": [
+        {
+          "label": "🏠 Accueil / Admin (sans paramètre)",
+          "value": ""
+        },
+        {
+          "label": "🛒 Commande publique (?view=commande-public)",
+          "value": "?view=commande-public"
+        },
+        {
+          "label": "🎟️ Nb billets disponibles (?view=nombredispos)",
+          "value": "?view=nombredispos"
+        },
+        {
+          "label": "💺 Sièges disponibles (?view=siegesdispos)",
+          "value": "?view=siegesdispos"
+        },
+        {
+          "label": "📊 Progression (?view=progression)",
+          "value": "?view=progression"
+        },
+        {
+          "label": "📱 Scanneur 1 (?view=scan1)",
+          "value": "?view=scan1"
+        },
+        {
+          "label": "📱 Scanneur 2 (?view=scan2)",
+          "value": "?view=scan2"
+        },
+        {
+          "label": "📱 Scanneur 3 (?view=scan3)",
+          "value": "?view=scan3"
+        },
+        {
+          "label": "📱 Scanneur 4 (?view=scan4)",
+          "value": "?view=scan4"
+        },
+        {
+          "label": "📱 Scanneur 5 (?view=scan5)",
+          "value": "?view=scan5"
+        }
+      ],
+      "default": ""
+    }
+  ]
+}

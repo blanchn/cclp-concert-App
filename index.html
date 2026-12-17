@@ -4,8 +4,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- Titre mis à jour dynamiquement via APP_CONFIG.title -->
-    <title>CCLP Playground</title>
+    <!-- Titre mis à jour dynamiquement via config.title -->
+    <title>CCLP</title>
     <!-- Manifeste PWA (icônes, nom d'installation sur écran d'accueil, thème) -->
     <link rel="manifest" href="manifest.json">
     <style>
@@ -16,7 +16,7 @@
   </head>
   <body>
 
-    <!-- Conteneur principal de la Web App Google Apps Script (avec accès caméra pour le scan QR) -->
+    <!-- Conteneur principal de la Web App Google Apps Script -->
     <iframe id="app-frame" allow="camera *; microphone *; clipboard-write *"></iframe>
 
     <script src="config-loader.js"></script>
@@ -28,14 +28,9 @@
           // 1. Appliquer le titre
           document.title = config.title;
 
-          // 2. Déterminer l'environnement (?env=dev ou exec)
-          const params = new URLSearchParams(window.location.search);
-          const mode = params.get("env") === "dev" ? "dev" : "exec";
-          params.delete("env");
-
-          // 3. Charger l'iframe
-          const queryString = params.toString();
-          document.getElementById("app-frame").src = config.urls[mode] + (queryString ? "?" + queryString : "");
+          // 2. Charger l'iframe en conservant les paramètres d'URL (ex. ?view=commande-public)
+          const queryString = window.location.search;
+          document.getElementById("app-frame").src = config.url + queryString;
 
         } catch (error) {
           console.error(error);
