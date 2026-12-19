@@ -94,17 +94,22 @@
     }
 
     // --------------------------------------------------------------------------------------------------
+    // Applique le titre et l'URL du concert actif
+    // --------------------------------------------------------------------------------------------------
+    function applyScannerConfig(config) {
+      gasBaseUrl = config.url;
+      const fullTitle = `${config.title} — ${searchFor}`;
+      document.title = fullTitle;
+      document.getElementById("scanner-title").innerText = fullTitle;
+    }
+
+    // --------------------------------------------------------------------------------------------------
     // Initialisation : récupère la config du concert actif, génère le manifeste puis démarre la caméra
     // --------------------------------------------------------------------------------------------------
     async function initScanner() {
       try {
-        const config = await getActiveConcertConfig();
-        gasBaseUrl = config.url;
-
-        // Mise à jour du titre et du manifeste PWA
-        const fullTitle = `${config.title} — ${searchFor}`;
-        document.title = fullTitle;
-        document.getElementById("scanner-title").innerText = fullTitle;
+        const config = await getActiveConcertConfig(applyScannerConfig);
+        applyScannerConfig(config);
         injectDynamicManifest(config.title);
 
         // Lancer la caméra uniquement une fois l'URL chargée
@@ -234,7 +239,7 @@
         });
     }
 
-    window.addEventListener("DOMContentLoaded", initScanner);
+    initScanner();
   </script>
 </body>
 </html>

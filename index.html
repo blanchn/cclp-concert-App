@@ -4,34 +4,50 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- Titre mis à jour dynamiquement via config.title -->
     <title>CCLP</title>
-    <!-- Manifeste PWA (icônes, nom d'installation sur écran d'accueil, thème) -->
+
+    <!-- Préconnexion aux serveurs Google (pense à vérifier les sous-domaines docs., script. et https://googleusercontent.com) -->
+    <link rel="preconnect" href="https://docs.google.com">
+    <link rel="preconnect" href="https://script.google.com">
+    <link rel="preconnect" href="https://script.googleusercontent.com">
+
     <link rel="manifest" href="manifest.json">
     <style>
-      /* Supprime les marges et barres de défilement autour de l'iframe plein écran */
-      body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #ffffff; }
-      iframe { width: 100%; height: 100%; border: none; display: block; }
+      body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #ffffff; font-family: system-ui, -apple-system, sans-serif; }
+      iframe { width: 100%; height: 100%; border: none; display: block; position: relative; z-index: 2; }
+      #loader {
+        position: fixed; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 12px;
+        color: #64748b; font-size: 14px; z-index: 1;
+      }
+      .spinner {
+        width: 28px; height: 28px; border: 3px solid #e2e8f0;
+        border-top-color: #0f172a; border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
     </style>
   </head>
   <body>
 
-    <!-- Conteneur principal de la Web App Google Apps Script -->
+    <div id="loader">
+      <div class="spinner"></div>
+      <div>Chargement de l'application...</div>
+    </div>
+
     <iframe id="app-frame" allow="camera *; microphone *; clipboard-write *"></iframe>
 
     <script src="config-loader.js"></script>
     <script>
+      function applyConfig(config) {
+        document.title = config.title;
+        document.getElementById("app-frame").src = config.url + window.location.search;
+      }
+
       async function initApp() {
         try {
-          const config = await getActiveConcertConfig();
-
-          // 1. Appliquer le titre
-          document.title = config.title;
-
-          // 2. Charger l'iframe en conservant les paramètres d'URL (ex. ?view=commande-public)
-          const queryString = window.location.search;
-          document.getElementById("app-frame").src = config.url + queryString;
-
+          const config = await getActiveConcertConfig(applyConfig);
+          applyConfig(config);
         } catch (error) {
           console.error(error);
           document.body.innerHTML = "<p style='font-family:sans-serif; padding:20px;'>Aucune billetterie active pour le moment.</p>";
